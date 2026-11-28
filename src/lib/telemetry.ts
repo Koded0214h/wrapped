@@ -1,12 +1,13 @@
 import { appConfig } from '../config/appConfig'
 import { idbGet, idbSet } from './idb'
+import { uuid } from './uuid'
 
 export type EventName = 'landing_view' | 'chat_type_selected' | 'export_guide_viewed' | 'export_tab_switched' | 'upload_started' | 'upload_failed' | 'parse_completed' | 'parse_failed' | 'story_viewed' | 'card_viewed' | 'paywall_viewed' | 'checkout_opened' | 'checkout_abandoned' | 'payment_succeeded' | 'payment_failed' | 'unlock_confirmed' | 'unlock_failed' | 'recovery_started' | 'recovery_succeeded' | 'theme_changed' | 'upgrade_clicked' | 'card_shared' | 'card_downloaded' | 'hide_names_toggled' | 'savage_toggled' | 'referral_landing' | 'support_clicked'
 type Prop = string | number | boolean | null
 type Props = Record<string, Prop>
 type Event = { ts: string; sessionId: string; name: EventName | 'error' | 'timing'; props: Props; context: Props }
 
-const sessionId = crypto.randomUUID()
+const sessionId = uuid()
 let batch: Event[] = []
 let flushTimer: number | undefined
 let currentStep = 'landing'

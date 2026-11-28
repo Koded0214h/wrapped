@@ -5,6 +5,7 @@ import { Story } from './screens/Story'
 import { Modal } from './components/Modal'
 import { StatsPanel } from './components/StatsPanel'
 import { PaymentReturn } from './components/PaymentReturn'
+import { Intro } from './components/Intro'
 import { useApp } from './store/useApp'
 import { clearAnalysis, loadAnalysis } from './analysis/analysisCache'
 import { appConfig, privacyCopy } from './config/appConfig'
@@ -17,6 +18,8 @@ export default function App() {
   const setAnalysis = useApp((s) => s.setAnalysis)
   useEffect(() => setTelemetryStep(step), [step])
   useEffect(() => { if (!analysis && step === 'story') void loadAnalysis().then((saved) => saved ? setAnalysis(saved) : useApp.getState().setStep('landing')) }, [analysis, setAnalysis, step])
+  // The opening titles play once per page load, and only when the site opens on the landing page.
+  const [intro, setIntro] = useState(() => step === 'landing')
   const [privacy, setPrivacy] = useState(false)
   // chat-wrapped.kodedlabs.com/#stats opens the numbers directly, so the link can be shared.
   const [stats, setStats] = useState(() => location.hash === '#stats')
@@ -31,7 +34,8 @@ export default function App() {
   const deleteSavedChat = () => void clearAnalysis().then(() => { useApp.setState({ analysis: null, step: 'landing' }); setDeleted(true) })
   return <>
     <PaymentReturn />
-    {step === 'landing' && <Landing openPrivacy={() => setPrivacy(true)} openStats={() => setStats(true)} />}
+    {intro && <Intro onDone={() => setIntro(false)} />}
+    {step === 'landing' && <Landing openPrivacy={() => setPrivacy(true)} openStats={() => setStats(true)} introDone={!intro} />}
     {step === 'choose' && <ChooseType />}
     {step === 'guide' && <ExportGuide />}
     {step === 'upload' && <Upload />}
