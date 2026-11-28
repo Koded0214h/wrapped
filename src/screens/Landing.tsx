@@ -152,7 +152,7 @@ function StaticBubbles() {
   return <ul className="static-bubbles" aria-hidden="true">{friendMessages.slice(0, 6).map((message) => <li key={message.text} className={`friend-bubble friend-bubble--${message.from ? 'right' : 'left'}`}>{message.text}</li>)}</ul>
 }
 
-export function Landing({ openPrivacy, openStats }: { openPrivacy: () => void; openStats: () => void }) {
+export function Landing({ openPrivacy, openStats, introDone = true }: { openPrivacy: () => void; openStats: () => void; introDone?: boolean }) {
   const setStep = useApp((s) => s.setStep)
   const cards = useSampleCards()
   const still = Boolean(useReducedMotion())
@@ -165,7 +165,8 @@ export function Landing({ openPrivacy, openStats }: { openPrivacy: () => void; o
     <section className="hero-band">
       <nav className="landing__nav"><div className="landing__brand"><Brand /><a className="studio-credit" href={brand.studioUrl} target="_blank" rel="noreferrer"><KodedMark />{credit}</a></div><div className="landing__links"><button className="text-link" onClick={openStats}><ChartNoAxesColumn size={16} /> Stats</button><button className="text-link" onClick={openPrivacy}><LockKeyhole size={16} /> Privacy</button></div></nav>
       <div className="hero">
-        <div className="hero__copy">
+        {/* Mounted again when the opening titles finish, so its entrance plays where it can be seen. */}
+        <div className="hero__copy" key={introDone ? 'shown' : 'waiting'}>
           <Reveal><span className="hero__kicker">WhatsApp chats · 1:1 and groups</span></Reveal>
           <motion.h1 aria-label="Your chat, exposed." initial={still ? false : 'hidden'} animate="shown" transition={{ staggerChildren: 0.09, delayChildren: 0.15 }}>
             {['Your', 'chat,'].map((word) => <motion.span key={word} aria-hidden="true" className="drop-word" variants={{ hidden: { opacity: 0, y: -90, rotate: -10 }, shown: { opacity: 1, y: 0, rotate: 0, transition: { type: 'spring', stiffness: 240, damping: 14 } } }}>{word}</motion.span>)}

@@ -1,3 +1,5 @@
+import { uuid } from './uuid'
+
 const KEY = 'chat-wrapped-purchase-id'
 let fallback = ''
 
@@ -6,8 +8,8 @@ export function getPurchaseId() {
   try {
     const saved = localStorage.getItem(KEY)
     if (saved) return saved
-    const created = crypto.randomUUID()
+    const created = uuid()
     localStorage.setItem(KEY, created)
     return created
-  } catch { return fallback ||= crypto.randomUUID() }
+  } catch { return fallback ||= uuid() }
 }
