@@ -1354,3 +1354,14 @@ html.intro-open, html.intro-open body { overflow: hidden; }
 @keyframes confetti-fall { from { transform: translateY(-20px) rotate(0); } to { transform: translateY(110vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .intro-balloon__float, .intro-balloon__string, .intro__confetti i { animation: none; } .intro__confetti { display: none; } }
 @media (max-width: 600px) { .intro__title { flex-direction: column; align-items: center; } }
+
+/* The day the story turns on, on the movie and verdict cards. */
+.movie-storyline { font-size: .56rem; }
+.movie-storyline b { display: block; margin-bottom: 2px; font-size: .46rem; letter-spacing: .06em; text-transform: uppercase; }
+.final-day { max-width: 300px; margin-top: 10px; padding: 7px 11px; border: 2px solid var(--ink-line, var(--text)); border-radius: 12px; background: var(--surface); text-align: center; }
+.final-day small { display: block; color: var(--accent-2); font-size: .44rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.final-day span { display: block; margin-top: 2px; font-size: .54rem; line-height: 1.35; }
+.group-card--final:has(.final-day) .final-seal { width: 88px; height: 88px; margin-top: 16px; }
+.group-card--final:has(.final-day) .final-overline { margin-top: 16px; }
+.group-card--final:has(.final-day) .final-cast { margin-top: 14px; flex-shrink: 0; }
+.group-card--final .final-day { flex-shrink: 0; }
