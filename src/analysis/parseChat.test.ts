@@ -75,6 +75,13 @@ describe('export formats', () => {
     expect((await parse(zip, 'export.zip')).totals.messages).toBe(40)
   })
 
+  it('reads the chat from a zip that stopped downloading partway', async () => {
+    const media = new Uint8Array(200_000).map((_, index) => (index * 7919) % 251)
+    const zip = zipSync({ 'WhatsApp Chat with Ada.txt': strToU8(chat(android)), 'IMG-0001.jpg': [media, { level: 0 }] })
+    expect((await parse(zip.slice(0, zip.length - 120_000), 'export.zip')).totals.messages).toBe(40)
+    await expect(parse(zipSync({ 'IMG-0001.jpg': [media, { level: 0 }] }).slice(0, 50_000), 'export.zip')).rejects.toThrow('P-105')
+  })
+
   it('reads UTF-16 files', async () => {
     expect((await parse(new Uint8Array(Buffer.from(`﻿${chat(android)}`, 'utf16le')))).totals.messages).toBe(40)
   })
