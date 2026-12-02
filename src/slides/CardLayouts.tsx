@@ -341,10 +341,20 @@ function MemoryVault({ referenced, roast }: LayoutProps) {
   </div>
 }
 
+/** The day that best tells the story: the busiest one, or the longest run, whichever has something to say about it. */
+function definingDay(referenced: Fact[]) {
+  const byId = (id: string) => referenced.find((fact) => fact.id === id)
+  for (const [dayId, topicId] of [['busiest_day', 'busiest_day_topic'], ['longest_conversation', 'longest_conversation_topic']]) {
+    const day = byId(dayId), context = contextOf(byId(topicId))
+    if (day?.detail && context) return { date: day.detail, messages: Number(day.value), context }
+  }
+  return undefined
+}
+
 function MovieFinale({ referenced, members, roast }: LayoutProps) {
   const messages = referenced.find((fact) => fact.kind === 'total_messages')?.value ?? 0
   const verdict = referenced.find((fact) => fact.kind === 'verdict')
-  const context = referenced.filter((fact) => fact.kind === 'topic_context').map(contextOf).filter((text): text is string => Boolean(text)).slice(0, 2)
+  const day = definingDay(referenced)
   const cast = members.slice(0, 7)
   const lead = topMember(members, (member) => member.messages)
   const mediaRate = members.reduce((sum, member) => sum + member.mediaCount, 0) / Math.max(1, Number(messages))
@@ -354,7 +364,7 @@ function MovieFinale({ referenced, members, roast }: LayoutProps) {
     <div className="movie-title"><small>The group as a film</small><h2><Words>{String(verdict?.value ?? 'A very long story with no quiet cast')}</Words></h2><span>{shortName(lead)} sent the most messages in the ensemble</span></div>
     <div className="movie-cast">{cast.map((member, index) => <div key={member.id} className={member.id === lead?.id ? 'is-lead' : ''} style={{ '--cast-index': index } as React.CSSProperties}><MemberCharacter member={member} size="md" /></div>)}</div>
     <div className="movie-genre">{genres.map((genre) => <span key={genre}>{genre}</span>)}</div>
-    <blockquote>“{roast}”</blockquote><p className="movie-storyline">{context[0] || `${format(messages)} messages, one cast, and no single plot that could contain them.`}</p><div className="movie-credits">Starring {cast.map(shortName).join(' · ')}</div><div className="movie-rating">GC<br /><b>∞</b></div>
+    <blockquote>“{roast}”</blockquote><p className="movie-storyline">{day ? <><b>The big scene · {day.date} · {format(day.messages)} messages</b>{day.context}</> : `${format(messages)} messages, one cast, and no single plot that could contain them.`}</p><div className="movie-credits">Starring {cast.map(shortName).join(' · ')}</div><div className="movie-rating">GC<br /><b>∞</b></div>
   </div>
 }
 
@@ -362,9 +372,11 @@ function FinalVerdict({ referenced, members, roast }: LayoutProps) {
   const verdict = referenced.find((fact) => fact.kind === 'verdict')
   const messages = referenced.find((fact) => fact.kind === 'total_messages')?.value ?? 0
   const lead = topMember(members, (member) => member.messages)
+  const day = definingDay(referenced)
   return <div className="slide group-card group-card--final"><div className="final-rays" /><div className="group-kicker"><span>20</span><span>The final verdict</span><Sparkles /></div>
     <div className="final-seal"><span>OFFICIAL<br />GROUP<br />FINDING</span></div><small className="final-overline">After reviewing {format(messages)} messages</small><h2><Words>{verdict?.value ?? 'Everybody brought something nobody else could.'}</Words></h2>
     <blockquote>“{roast}”</blockquote><p>{verdict?.detail ?? `${lead.name} may lead the typing, but the group only works because everybody adds a different kind of trouble.`}</p>
+    {day && <div className="final-day"><small>Exhibit A · {day.date} · {format(day.messages)} messages</small><span>{day.context}</span></div>}
     <div className="final-cast">{members.slice(0, 9).map((member) => <MemberCharacter key={member.id} member={member} size="md" />)}</div><div className="final-signoff">Somehow, it works. <strong>Keep the group.</strong></div>
   </div>
 }
