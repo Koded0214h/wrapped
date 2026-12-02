@@ -1,4 +1,4 @@
-import { strFromU8, unzipSync } from 'fflate'
+import { Inflate, strFromU8, unzipSync } from 'fflate'
 import type { AggregateChat, Member } from './types'
 import { isExportPlaceholder, normalizeExportText, readMedia, vocabularyArtifactWords } from './textArtifacts'
 import { deriveVerdict } from './deriveVerdict'
@@ -55,11 +55,42 @@ function decodeText(bytes: Uint8Array) {
 
 const headerCount = (text: string) => text.split('\n', 200).filter((line) => readHeader(normalizeExportText(line))).length
 
+/**
+ * Reads text files from their own headers, for a zip whose index at the end is missing. That happens when
+ * a large export with media stops downloading partway: the chat comes first, so it is usually all there.
+ */
+function salvageText(bytes: Uint8Array, wanted: (name: string) => boolean): [string, Uint8Array][] {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+  const found: [string, Uint8Array][] = []
+  for (let at = bytes.indexOf(0x50); at >= 0 && at + 30 <= bytes.length; at = bytes.indexOf(0x50, at + 1)) {
+    if (view.getUint32(at, true) !== 0x04034b50) continue
+    const method = view.getUint16(at + 8, true), size = view.getUint32(at + 18, true)
+    const nameEnd = at + 30 + view.getUint16(at + 26, true), start = nameEnd + view.getUint16(at + 28, true)
+    const name = strFromU8(bytes.subarray(at + 30, nameEnd))
+    if (!wanted(name)) continue
+    if (method === 0 && size) { found.push([name, bytes.slice(start, start + size)]); continue }
+    if (method !== 8) continue
+    // Inflates as far as the data goes, so even a chat cut off midway gives what arrived.
+    const parts: Uint8Array[] = []
+    const inflate = new Inflate((chunk) => { parts.push(chunk) })
+    try { inflate.push(bytes.subarray(start, size ? start + size : bytes.length), true) } catch { /* keeps what was read */ }
+    const length = parts.reduce((total, part) => total + part.length, 0)
+    if (!length) continue
+    const text = new Uint8Array(length)
+    parts.reduce((offset, part) => { text.set(part, offset); return offset + part.length }, 0)
+    found.push([name, text])
+  }
+  if (!found.length) fail('P-105', 'This zip is incomplete, so the chat could not be found in it. Download or export it again.')
+  return found
+}
+
 async function extractText(file: File) {
   const bytes = new Uint8Array(await file.arrayBuffer())
   if (!/\.zip$/i.test(file.name)) return decodeText(bytes)
   // Only inflate text files; media can be hundreds of megabytes.
-  const entries = Object.entries(unzipSync(bytes, { filter: (entry) => /\.txt$/i.test(entry.name) && !entry.name.startsWith('__MACOSX') }))
+  const isText = (name: string) => /\.txt$/i.test(name) && !name.startsWith('__MACOSX')
+  let entries: [string, Uint8Array][]
+  try { entries = Object.entries(unzipSync(bytes, { filter: (entry) => isText(entry.name) })) } catch { entries = salvageText(bytes, isText) }
   if (!entries.length) fail('P-104', 'This zip does not contain a .txt export. Export the chat again and choose Without media.')
   // A shared .txt attachment can sit beside the chat, so pick the file that reads most like one.
   const candidates = entries.map(([name, content]) => { const text = decodeText(content); return { text, score: headerCount(text) + (/(?:^|\/)_chat\.txt$|whatsapp chat/i.test(name) ? 1000 : 0), size: content.length } })

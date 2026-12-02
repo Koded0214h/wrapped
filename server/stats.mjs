@@ -9,7 +9,7 @@ const PER_MINUTE = 30
 const day = (offset = 0) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10)
 
 let redis
-function store() {
+export function store() {
   if (!process.env.REDIS_URL) return undefined
   redis ??= new Redis(process.env.REDIS_URL, { maxRetriesPerRequest: 2, connectTimeout: 5000 })
   return redis
